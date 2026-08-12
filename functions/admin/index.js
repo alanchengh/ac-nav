@@ -17,7 +17,6 @@ export async function onRequestGet(context) {
 
   const sessionToken = getSessionToken(request);
 
-  // 尝试从静态资源读取 HTML 文件
   try {
     const url = new URL(request.url);
     url.pathname = '/admin/index.html';
@@ -25,11 +24,10 @@ export async function onRequestGet(context) {
     const response = await env.ASSETS.fetch(url);
 
     if (response.ok) {
-      // 从 KV 读取 CSRF token 并注入到 HTML
       const csrfToken = await env.NAV_AUTH.get(`csrf_${sessionToken}`);
       if (csrfToken) {
         let html = await response.text();
-        html = html.replace('</head>', `<meta name="csrf-token" content="${csrfToken}">\n</head>`);
+        html = html.replace('</head>', `<meta name="csrf-token" content="${csrfToken}">\n<script src="/js/admin-2fa.js" defer></script>\n</head>`);
         const headers = new Headers(response.headers);
         headers.set('Cache-Control', 'no-store');
         return new Response(html, { headers });
